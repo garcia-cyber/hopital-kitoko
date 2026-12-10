@@ -15303,7 +15303,7 @@ def gestion_campagnes(request):
   if statut not in statuts_autorises:
     statut = 'toutes'
 
-  aujourd_hui = timezone.localdate()
+  aujourd_hui = timezone.now().date()
 
   # ==========================================================
   # 3. Récupération des campagnes
