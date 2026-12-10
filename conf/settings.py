@@ -66,7 +66,7 @@ TEMPLATES = [
         },
     },
 ]
-
+ 
 WSGI_APPLICATION = 'conf.wsgi.application'
 
 # --- BASE DE DONNÉES (AUTO-SWITCH) ---

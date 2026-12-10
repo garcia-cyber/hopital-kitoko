@@ -3999,7 +3999,8 @@ def creer_depense(request):
 
     is_admin = fonctionKey in ['admin', 'Admin', 'ADMIN', 'Administrateur']
 
-    aujourd_hui = timezone.localdate()
+    #aujourd_hui = timezone.localdate()
+    aujourd_hui = timezone.now().date()
 
     def qs_hopital(model_qs, devise):
         qs = model_qs.filter(devise=devise)
