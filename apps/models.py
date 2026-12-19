@@ -2130,43 +2130,49 @@ class Depense(models.Model):
         verbose_name_plural = "Dépenses"
 
     def clean(self):
-        aujourd_hui = timezone.localdate()
+  # -- Date du jour (compatible USE_TZ = False)
+        aujourd_hui = timezone.now().date()
 
-        # Paiements encaissés aujourd'hui uniquement
+  # -- Si le montant ou la devise manque, le formulaire signale déjà l'erreur
+        if self.montant is None or not self.devise:
+            return
+
+  # -- Paiements encaissés aujourd'hui uniquement
         paiement_qs = Paiement.objects.filter(
-            devise=self.devise,
-            date_paiement__date=aujourd_hui
-        )
+        devise=self.devise,
+        date_paiement__date=aujourd_hui
+    )
 
-        # Dépenses effectuées aujourd'hui uniquement
+  # -- Dépenses effectuées aujourd'hui uniquement
         depense_qs = Depense.objects.filter(
-            devise=self.devise,
-            date_depense__date=aujourd_hui
-        )
+    devise=self.devise,
+    date_depense__date=aujourd_hui
+  )
 
         if self.hopital_id:
             paiement_qs = paiement_qs.filter(hopital_id=self.hopital_id)
             depense_qs = depense_qs.filter(hopital_id=self.hopital_id)
 
         total_entrees = paiement_qs.aggregate(
-            total=Sum('montant_verse')
-        )['total'] or Decimal('0.00')
+    total=Sum('montant_verse')
+  )['total'] or Decimal('0.00')
 
+  # -- On exclut la dépense en cours de modification
         if self.pk:
             depense_qs = depense_qs.exclude(pk=self.pk)
 
         total_sorties = depense_qs.aggregate(
-            total=Sum('montant')
-        )['total'] or Decimal('0.00')
+    total=Sum('montant')
+  )['total'] or Decimal('0.00')
 
         solde_disponible = total_entrees - total_sorties
 
         if self.montant > solde_disponible:
             raise ValidationError(
-                f"Opération refusée. Vous ne pouvez dépenser que l’argent encaissé aujourd’hui en {self.devise}. "
-                f"Disponible aujourd’hui : {solde_disponible:.2f} {self.devise}. "
-                f"Montant demandé : {self.montant:.2f} {self.devise}."
-            )
+        f"Opération refusée. Vous ne pouvez dépenser que l'argent encaissé aujourd'hui en {self.devise}. "
+        f"Disponible aujourd'hui : {solde_disponible:.2f} {self.devise}. "
+      f"Montant demandé : {self.montant:.2f} {self.devise}."
+    )
 
     def save(self, *args, **kwargs):
         self.full_clean()
